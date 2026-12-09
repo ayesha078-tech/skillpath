@@ -13,3 +13,5 @@ Allow: /
 User-agent: *
 Allow: /
 
+
+Sitemap: https://skillpath-six-pi.vercel.app/sitemap.xml
