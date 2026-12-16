@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Flame, Pencil, Star, Trophy, Layers } from "lucide-react";
+import { Flame, LogOut, Pencil, Star, Trophy, Layers, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useSP, update } from "@/lib/store";
+import { deleteAccount, logout, useAccount } from "@/lib/auth";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { AC, INTERESTS, SK, heroKind, level, sp, stat, sk, type Profile as ProfileData } from "@/lib/skillpath";
 import { xpHistory } from "@/lib/history";
 import { pageHead } from "@/lib/head";
@@ -19,6 +21,7 @@ function Profile() {
   const S = useSP();
   const s = stat(S);
   const p: ProfileData = S.p ?? { name: "", level: "High school", interests: [], goal: "", target: 20 };
+  const account = useAccount();
   const [edit, setEdit] = useState(false);
   const [f, setF] = useState(p);
   useEffect(() => { if (!edit) setF(S.p ?? p); }, [S.p, edit]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -57,6 +60,29 @@ function Profile() {
             <div className="flex flex-wrap gap-2">{[...INTERESTS, "Communication & Personal"].map((c) => { const on = f.interests.includes(c); return <button key={c} type="button" aria-pressed={on} onClick={() => setF({ ...f, interests: on ? f.interests.filter((x) => x !== c) : [...f.interests, c] })} className={cn("rounded-full border px-3 py-1 text-xs font-semibold", on ? "border-primary bg-primary/25" : "border-border")}>{c}</button>; })}</div>
           </div>
           <div className="flex gap-3 md:col-span-2"><button className={btnPrimary} onClick={save}>Save profile</button><button className={btnGhost} onClick={() => setEdit(false)}>Cancel</button></div>
+        </section>
+      )}
+
+      {account && (
+        <section className="glass p-5">
+          <h2 className="font-bold">Account</h2>
+          <div className="mt-3 grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+            <div className="min-w-0 text-sm">
+              <div className="truncate"><span className="text-muted-foreground">Email:</span> <b>{account.email}</b></div>
+              <div className="text-muted-foreground">Member since {account.created}</div>
+              <p className="mt-2 text-xs text-muted-foreground">Demo sign-in: this account exists only in this browser on this device and is not secure sign-in.</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className={btnGhost} onClick={() => logout()}><LogOut className="size-4" /> Log out</button>
+              <AlertDialog>
+                <AlertDialogTrigger className={cn(btnGhost, "text-destructive")}><Trash2 className="size-4" /> Delete account</AlertDialogTrigger>
+                <AlertDialogContent className="glass">
+                  <AlertDialogHeader><AlertDialogTitle>Delete this account?</AlertDialogTitle><AlertDialogDescription>This removes the account and all of its progress from this device. It cannot be undone.</AlertDialogDescription></AlertDialogHeader>
+                  <AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={() => { deleteAccount(); toast("Account deleted"); }}>Delete account</AlertDialogAction></AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            </div>
+          </div>
         </section>
       )}
 

@@ -20,6 +20,7 @@ import { Route as MissionsRouteImport } from './routes/missions'
 import { Route as PortfolioRouteImport } from './routes/portfolio'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as ProjectsRouteImport } from './routes/projects'
+import { Route as ReviewRouteImport } from './routes/review'
 import { Route as RoadmapsRouteImport } from './routes/roadmaps'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SkillsIdRouteImport } from './routes/skills.$id'
@@ -79,6 +80,11 @@ const ProjectsRoute = ProjectsRouteImport.update({
   path: '/projects',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ReviewRoute = ReviewRouteImport.update({
+  id: '/review',
+  path: '/review',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RoadmapsRoute = RoadmapsRouteImport.update({
   id: '/roadmaps',
   path: '/roadmaps',
@@ -107,6 +113,7 @@ export interface FileRoutesByFullPath {
   '/portfolio': typeof PortfolioRoute
   '/profile': typeof ProfileRoute
   '/projects': typeof ProjectsRoute
+  '/review': typeof ReviewRoute
   '/roadmaps': typeof RoadmapsRoute
   '/settings': typeof SettingsRoute
   '/skills/$id': typeof SkillsIdRoute
@@ -123,6 +130,7 @@ export interface FileRoutesByTo {
   '/portfolio': typeof PortfolioRoute
   '/profile': typeof ProfileRoute
   '/projects': typeof ProjectsRoute
+  '/review': typeof ReviewRoute
   '/roadmaps': typeof RoadmapsRoute
   '/settings': typeof SettingsRoute
   '/skills/$id': typeof SkillsIdRoute
@@ -140,6 +148,7 @@ export interface FileRoutesById {
   '/portfolio': typeof PortfolioRoute
   '/profile': typeof ProfileRoute
   '/projects': typeof ProjectsRoute
+  '/review': typeof ReviewRoute
   '/roadmaps': typeof RoadmapsRoute
   '/settings': typeof SettingsRoute
   '/skills/$id': typeof SkillsIdRoute
@@ -158,6 +167,7 @@ export interface FileRouteTypes {
     | '/portfolio'
     | '/profile'
     | '/projects'
+    | '/review'
     | '/roadmaps'
     | '/settings'
     | '/skills/$id'
@@ -174,6 +184,7 @@ export interface FileRouteTypes {
     | '/portfolio'
     | '/profile'
     | '/projects'
+    | '/review'
     | '/roadmaps'
     | '/settings'
     | '/skills/$id'
@@ -190,6 +201,7 @@ export interface FileRouteTypes {
     | '/portfolio'
     | '/profile'
     | '/projects'
+    | '/review'
     | '/roadmaps'
     | '/settings'
     | '/skills/$id'
@@ -207,6 +219,7 @@ export interface RootRouteChildren {
   PortfolioRoute: typeof PortfolioRoute
   ProfileRoute: typeof ProfileRoute
   ProjectsRoute: typeof ProjectsRoute
+  ReviewRoute: typeof ReviewRoute
   RoadmapsRoute: typeof RoadmapsRoute
   SettingsRoute: typeof SettingsRoute
   SkillsIdRoute: typeof SkillsIdRoute
@@ -291,6 +304,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/review': {
+      id: '/review'
+      path: '/review'
+      fullPath: '/review'
+      preLoaderRoute: typeof ReviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/roadmaps': {
       id: '/roadmaps'
       path: '/roadmaps'
@@ -327,6 +347,7 @@ const rootRouteChildren: RootRouteChildren = {
   PortfolioRoute: PortfolioRoute,
   ProfileRoute: ProfileRoute,
   ProjectsRoute: ProjectsRoute,
+  ReviewRoute: ReviewRoute,
   RoadmapsRoute: RoadmapsRoute,
   SettingsRoute: SettingsRoute,
   SkillsIdRoute: SkillsIdRoute,

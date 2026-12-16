@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { ArrowLeft, ArrowRight, Bookmark, CheckCircle2, Clock, Layers, Signal } from "lucide-react";
+import { ArrowLeft, ArrowRight, Bookmark, CheckCircle2, Clock, Layers, PlayCircle, Search, Signal } from "lucide-react";
 import laptop from "@/assets/laptop.webp";
 import { useSP } from "@/lib/store";
-import { SP_PROJECTS, TAG, allKeys, sk, sp } from "@/lib/skillpath";
-import { markSeen, toggleSave } from "@/lib/actions";
-import { Ring, SkillIcon, Tag, btnGhost, btnPrimary } from "@/components/app/ui";
+import { SP_PROJECTS, TAG, allKeys, lk, moduleLevel, sk, sp, videoUrl } from "@/lib/skillpath";
+import { directVideo, useVideos, watchUrl } from "@/lib/videos";
+import { markSeen, setVideoLang, toggleSave } from "@/lib/actions";
+import { Pill, Ring, SkillIcon, Tag, btnGhost, btnPrimary } from "@/components/app/ui";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/skills/$id")({
@@ -24,7 +25,7 @@ export const Route = createFileRoute("/skills/$id")({
   errorComponent: () => <div className="glass p-10 text-center">Something went wrong loading this skill.</div>,
 });
 
-const TABS = ["Overview", "Roadmap", "Project"] as const;
+const TABS = ["Overview", "Roadmap", "Videos", "Project"] as const;
 
 function SkillDetail() {
   const { id } = Route.useParams();
@@ -32,6 +33,8 @@ function SkillDetail() {
   const S = useSP();
   const [tab, setTab] = useState<(typeof TABS)[number]>("Overview");
   useEffect(() => { markSeen(id); }, [id]);
+  const videos = useVideos();
+  const lang = S.vl ?? "ur";
   const p = sp(S, s);
   const total = allKeys(s).length;
   const proj = SP_PROJECTS[s.id] ?? {};
@@ -84,13 +87,43 @@ function SkillDetail() {
                 return (
                   <li key={m.n} className="relative">
                     <span className={cn("absolute -left-[33px] top-0.5 grid size-5 place-items-center rounded-full ring-4 ring-background", done === m.l.length ? "bg-success" : done ? "bg-primary" : "bg-muted")} />
-                    <div className="font-bold">Stage {mi + 1} · {m.n}</div>
+                    <div className="flex flex-wrap items-center gap-2 font-bold">Stage {mi + 1} · {m.n} <Tag tone={moduleLevel(s, mi) === "Beginner" ? "success" : moduleLevel(s, mi) === "Intermediate" ? "gold" : "primary"}>{moduleLevel(s, mi)}</Tag></div>
                     <div className="text-xs text-muted-foreground">{done}/{m.l.length} lessons complete</div>
                   </li>
                 );
               })}
               <Link to="/roadmaps" search={{ skill: s.id }} className={`${btnPrimary} mt-2`}>Open full roadmap</Link>
             </ol>
+          )}
+          {tab === "Videos" && (
+            <>
+              <div className="mb-4 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+                <h2 className="text-lg font-bold">Lesson videos</h2>
+                <div className="flex gap-2" role="group" aria-label="Video language">
+                  <Pill active={lang === "ur"} onClick={() => setVideoLang("ur")}>Urdu</Pill>
+                  <Pill active={lang === "en"} onClick={() => setVideoLang("en")}>English</Pill>
+                </div>
+              </div>
+              {s.p.map((m, mi) => (
+                <div key={m.n} className="mb-5">
+                  <div className="mb-2 flex flex-wrap items-center gap-2 text-sm font-bold">{m.n} <Tag>{moduleLevel(s, mi)}</Tag></div>
+                  <ul className="space-y-1.5">
+                    {m.l.map((l, li) => {
+                      const v = directVideo(videos, lk(s.id, mi, li), lang);
+                      return (
+                        <li key={l}>
+                          <a href={v ? watchUrl(v[0]) : videoUrl(s, l, lang)} target="_blank" rel="noreferrer" className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-xl bg-secondary/40 p-2.5 hover:bg-secondary">
+                            {v ? <PlayCircle className="size-5 text-destructive" /> : <Search className="size-5 text-muted-foreground" />}
+                            <span className="min-w-0"><span className="block truncate text-sm font-medium">{l}</span><span className="block truncate text-[11px] text-muted-foreground">{v ? `${v[1]} · ${v[2]}` : "No direct video found — opens a YouTube search"}</span></span>
+                            <span className="text-[11px] text-muted-foreground">{v?.[3]}</span>
+                          </a>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ))}
+            </>
           )}
           {tab === "Project" && (
             <>
@@ -104,7 +137,7 @@ function SkillDetail() {
         <aside className="glass flex flex-col items-center p-6 text-center">
           <div className="mb-3 self-start text-sm font-bold">Skill Progress</div>
           <Ring value={p} size={140} label={p === 100 ? "Completed" : p ? "In progress" : "Not started"} />
-          <p className="mt-4 text-xs text-muted-foreground">Each lesson links to an Urdu YouTube search. Review a tutorial's channel before following it.</p>
+          <p className="mt-4 text-xs text-muted-foreground">Lessons link to a YouTube video in Urdu or English, picked from YouTube's search results. Review a tutorial's channel before following it.</p>
         </aside>
       </div>
     </div>
