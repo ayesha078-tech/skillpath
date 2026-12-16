@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import {
   Globe, Terminal, Braces, Smartphone, BarChart3, ShieldCheck, Palette, PenTool, Clapperboard, Camera, Megaphone,
   PenLine, Rocket, Mic, MessagesSquare, Brain, Wallet, Timer, Sprout, Compass, Flame, Target, Hammer, Code, Flag, Crown,
+  CalendarCheck, NotebookPen, Layers, ListChecks, Medal,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -26,7 +27,7 @@ const ICONS: Record<string, [LucideIcon, string]> = {
   fin: [Wallet, "from-lime-300 to-emerald-600"],
   prod: [Timer, "from-sky-300 to-violet-600"],
 };
-export const BADGE_ICONS: Record<string, LucideIcon> = { Sprout, Compass, Flame, Target, Hammer, Palette, Code, Flag, Crown };
+export const BADGE_ICONS: Record<string, LucideIcon> = { Sprout, Compass, Flame, Target, Hammer, Palette, Code, Flag, Crown, CalendarCheck, NotebookPen, Layers, ListChecks, Medal };
 
 export function SkillIcon({ id, size = "md", className }: { id: string; size?: "sm" | "md" | "lg"; className?: string }) {
   const [Icon, grad] = ICONS[id] ?? [Globe, "from-violet-400 to-indigo-600"];
@@ -112,3 +113,22 @@ export function Tag({ children, tone = "default" }: { children: ReactNode; tone?
 export const btn = "inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all disabled:opacity-50 disabled:pointer-events-none";
 export const btnPrimary = cn(btn, "bg-gradient-primary text-primary-foreground glow hover:brightness-110");
 export const btnGhost = cn(btn, "border border-border bg-secondary/60 hover:bg-accent");
+
+/** Small bar chart of the current week: one bar per day, height by XP earned that day. */
+export function WeekBars({ data, className }: { data: { label: string; xp: number; today?: boolean }[]; className?: string }) {
+  const max = Math.max(10, ...data.map((d) => d.xp));
+  return (
+    <div className={cn("grid grid-cols-7 items-end gap-2", className)} role="img" aria-label={"XP this week: " + data.map((d) => `${d.label} ${d.xp}`).join(", ")}>
+      {data.map((d) => (
+        <div key={d.label} className="flex flex-col items-center gap-1.5">
+          <span className="text-[10px] font-bold text-muted-foreground">{d.xp || ""}</span>
+          <div className="flex h-24 w-full items-end overflow-hidden rounded-lg bg-muted/60">
+            <div className={cn("w-full rounded-lg transition-all duration-700", d.xp ? "bg-gradient-progress" : "")} style={{ height: `${(d.xp / max) * 100}%` }} />
+          </div>
+          <span className={cn("text-[11px] font-semibold", d.today ? "text-primary-glow" : "text-muted-foreground")}>{d.label}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+export const DAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];

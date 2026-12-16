@@ -1,11 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, BookOpen, CheckCircle2, Star, Trophy, Flame, Gift } from "lucide-react";
+import { ArrowRight, BookOpen, CheckCircle2, Star, Trophy, Flame, Gift, FolderKanban, Layers } from "lucide-react";
 import { heroImage } from "@/lib/hero";
 import laptop from "@/assets/laptop.webp";
 import { useSP } from "@/lib/store";
-import { SK, MS, TAG, stat, sp, level, allKeys, sk, inProgress } from "@/lib/skillpath";
+import { SK, MS, TAG, SP_PROJECTS, WEEKLY, stat, sp, level, allKeys, sk, inProgress, weekDays, dayActivity, boardTasks, taskProgress, today } from "@/lib/skillpath";
 import { completeMission } from "@/lib/actions";
-import { Bar, SkillIcon, StatCard, btnPrimary, btnGhost, Tag } from "@/components/app/ui";
+import { Bar, SkillIcon, StatCard, btnPrimary, btnGhost, Tag, WeekBars, DAY_LABELS } from "@/components/app/ui";
 
 export const Route = createFileRoute("/")({
  head: () => ({
@@ -45,6 +45,14 @@ function Dashboard() {
   const mission = MS[new Date().getDate() % MS.length]!;
   const recent = Object.entries(S.les).sort((a, b) => b[1].localeCompare(a[1])).slice(0, 5);
   const badges = Object.keys(S.ach ?? {}).length;
+  const days = weekDays();
+  const week = days.map((d, i) => ({ label: DAY_LABELS[i] ?? "", xp: dayActivity(S, d).xp, today: d === today() }));
+  const weekXp = week.reduce((a, d) => a + d.xp, 0);
+  const weekLessons = days.reduce((a, d) => a + dayActivity(S, d).les, 0);
+  const started = SK.filter((k) => sp(S, k) > 0).sort((a, b) => sp(S, b) - sp(S, a));
+  const projects = SK.map((k) => ({ k, p: S.pr[k.id] })).filter((x) => x.p?.on || x.p?.done)
+    .sort((a, b) => (a.p?.done ? 1 : 0) - (b.p?.done ? 1 : 0) || (b.p?.done ?? "").localeCompare(a.p?.done ?? "")).slice(0, 4);
+  const challengesDone = WEEKLY.filter((c) => c.value(S, days) >= c.goal).length;
 
   return (
     <div className="space-y-6 animate-fade-up">
@@ -62,8 +70,8 @@ function Dashboard() {
       </section>
 
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard icon={<BookOpen className="size-5" />} value={SK.length} label="Skills available" />
-        <StatCard icon={<CheckCircle2 className="size-5" />} value={s.learning} label="In progress" tone="success" />
+        <StatCard icon={<CheckCircle2 className="size-5" />} value={s.les} label="Lessons completed" tone="success" />
+        <StatCard icon={<BookOpen className="size-5" />} value={s.learning} label={`Skills in progress · ${SK.length} available`} />
         <StatCard icon={<Star className="size-5" />} value={s.xp.toLocaleString()} label={`Total XP · Level ${level(s.xp)}`} tone="gold" />
         <StatCard icon={<Trophy className="size-5" />} value={badges} label="Badges" tone="cyan" />
       </section>
@@ -105,6 +113,46 @@ function Dashboard() {
             )}
           </section>
 
+          <section className="grid gap-6 lg:grid-cols-2">
+            <div className="glass min-w-0 p-5">
+              <div className="mb-3 flex items-end justify-between"><h2 className="flex items-center gap-2 font-bold"><Layers className="size-4 text-cyan" /> Skill progress</h2><Link to="/growth" className="text-xs font-semibold text-primary-glow">Report →</Link></div>
+              {started.length ? (
+                <ul className="space-y-3">
+                  {started.slice(0, 5).map((k) => (
+                    <li key={k.id}>
+                      <Link to="/roadmaps" search={{ skill: k.id }} className="block">
+                        <div className="mb-1 grid grid-cols-[minmax(0,1fr)_auto] gap-2 text-sm"><span className="truncate font-medium">{k.n}</span><b>{sp(S, k)}%</b></div>
+                        <Bar value={sp(S, k)} className="h-1.5" />
+                        <div className="mt-1 text-[11px] text-muted-foreground">{allKeys(k).filter((x) => S.les[x]).length} of {allKeys(k).length} lessons completed</div>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : <p className="text-sm text-muted-foreground">Complete a lesson and your skill progress will show here.</p>}
+            </div>
+            <div className="glass min-w-0 p-5">
+              <div className="mb-3 flex items-end justify-between"><h2 className="flex items-center gap-2 font-bold"><FolderKanban className="size-4 text-gold" /> Recent projects</h2><Link to="/projects" className="text-xs font-semibold text-primary-glow">All projects →</Link></div>
+              {projects.length ? (
+                <ul className="space-y-3">
+                  {projects.map(({ k, p }) => {
+                    const tp = taskProgress(boardTasks(SP_PROJECTS[k.id]?.steps ?? [], p ?? {}));
+                    return (
+                      <li key={k.id}>
+                        <Link to="/lab" search={{ skill: k.id }} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
+                          <SkillIcon id={k.id} size="sm" />
+                          <div className="min-w-0"><div className="truncate text-sm font-medium">{k.proj}</div><Bar value={tp} className="mt-1.5 h-1.5" /></div>
+                          <Tag tone={p?.done ? "success" : "gold"}>{p?.done ? "Completed" : `${tp}%`}</Tag>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <div className="text-sm text-muted-foreground"><p>You have not started a project yet.</p><Link to="/projects" className={`${btnGhost} mt-3`}>Browse project ideas</Link></div>
+              )}
+            </div>
+          </section>
+
           <section>
             <div className="mb-3 flex items-end justify-between"><h2 className="text-lg font-bold">Recommended for you</h2><Link to="/explore" className="text-xs font-semibold text-primary-glow">See all →</Link></div>
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -135,6 +183,11 @@ function Dashboard() {
             <Bar value={s.xp % 100} className="mt-1.5" />
           </section>
           <section className="glass p-5">
+            <div className="mb-3 flex items-end justify-between"><h2 className="font-bold">Weekly activity</h2><span className="text-xs text-muted-foreground">{weekXp} XP · {weekLessons} lessons</span></div>
+            <WeekBars data={week} />
+            <Link to="/achievements" className="mt-4 block rounded-xl bg-secondary/50 px-3 py-2 text-center text-xs font-semibold text-primary-glow">Weekly challenges · {challengesDone}/{WEEKLY.length} reached</Link>
+          </section>
+          <section className="glass p-5">
             <h2 className="mb-3 font-bold">Recent activity</h2>
             {recent.length ? (
               <ul className="space-y-3">
@@ -157,7 +210,7 @@ function Dashboard() {
               </div>
             )}
           </section>
-          <Tag tone="primary">Progress is saved on this device</Tag>
+          <Tag tone="primary">Progress is saved to your account on this device</Tag>
         </aside>
       </div>
     </div>

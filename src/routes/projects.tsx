@@ -2,9 +2,9 @@ import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import { useSP } from "@/lib/store";
-import { SK, SP_PROJECTS } from "@/lib/skillpath";
+import { SK, SP_PROJECTS, boardTasks, taskProgress } from "@/lib/skillpath";
 import { pageHead } from "@/lib/head";
-import { PageHeader, Pill, SkillIcon, Tag } from "@/components/app/ui";
+import { Bar, PageHeader, Pill, SkillIcon, Tag } from "@/components/app/ui";
 
 export const Route = createFileRoute("/projects")({
   head: () => pageHead("Projects", "Build real projects for every skill and showcase what you can do."),
@@ -38,6 +38,7 @@ function Projects() {
                 <div className="text-[11px] font-semibold uppercase text-muted-foreground">{s.n}</div>
                 <h3 className="mt-1 font-bold">{s.proj}</h3>
                 <p className="mt-2 line-clamp-3 flex-1 text-sm text-muted-foreground">{x.task}</p>
+                {t !== "Not started" && <div className="mt-3 flex items-center gap-2"><Bar value={taskProgress(boardTasks(x.steps ?? [], S.pr[s.id] ?? {}))} className="h-1.5" /><span className="text-[11px] font-bold">{taskProgress(boardTasks(x.steps ?? [], S.pr[s.id] ?? {}))}%</span></div>}
                 <div className="mt-4 flex items-center justify-between"><Tag>{s.d}</Tag>
                   <Link to="/lab" search={{ skill: s.id }} className="inline-flex items-center gap-1 text-sm font-semibold text-primary-glow">View project <ArrowRight className="size-4" /></Link>
                 </div>

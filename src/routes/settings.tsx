@@ -65,7 +65,7 @@ function Settings() {
           {tab === "privacy" && (
             <>
               <h2 className="mb-2 text-lg font-bold">Privacy</h2>
-              <p className="text-sm text-muted-foreground">SkillPath stores your profile, lessons, missions, projects and badges only in this browser on this device. Nothing is sent to a server, and there is no account. Clearing your browser data or using another device starts fresh, so export a backup if you want to keep your progress.</p>
+              <p className="text-sm text-muted-foreground">SkillPath stores your account, profile, lessons, notes, flashcards, missions, projects and badges only in this browser on this device. Nothing is sent to a server. Sign-in here is a demonstration, not secure sign-in: anyone who can use this device can open the saved data, so do not use a password you use elsewhere. Clearing your browser data or using another device starts fresh, so export a backup if you want to keep your progress.</p>
             </>
           )}
           {tab === "data" && (
@@ -78,7 +78,7 @@ function Settings() {
                 <AlertDialog>
                   <AlertDialogTrigger className={cn(btnGhost, "text-destructive")}><Trash2 className="size-4" /> Reset all progress</AlertDialogTrigger>
                   <AlertDialogContent className="glass">
-                    <AlertDialogHeader><AlertDialogTitle>Reset all progress?</AlertDialogTitle><AlertDialogDescription>This erases your profile, lessons, missions, projects and badges on this device. Export first if you want a backup.</AlertDialogDescription></AlertDialogHeader>
+                    <AlertDialogHeader><AlertDialogTitle>Reset all progress?</AlertDialogTitle><AlertDialogDescription>This erases the lessons, notes, flashcards, missions, projects and badges of this account on this device. Your account and name stay. Export first if you want a backup.</AlertDialogDescription></AlertDialogHeader>
                     <AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={() => { resetState(); toast("Progress reset"); }}>Reset everything</AlertDialogAction></AlertDialogFooter>
                   </AlertDialogContent>
                 </AlertDialog>

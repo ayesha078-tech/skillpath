@@ -18,7 +18,10 @@ import {
   Bell,
   Menu,
   Rocket,
-  Users,
+  LogOut,
+  NotebookPen,
+  Flame,
+  Star,
 } from "lucide-react";
 
 import {
@@ -41,8 +44,9 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 
-import { useSP, switchLearner } from "@/lib/store";
-import { MS, needsWelcome, stat } from "@/lib/skillpath";
+import { useSP, useUid, update } from "@/lib/store";
+import { logout, useAccount } from "@/lib/auth";
+import { MS, level, needsWelcome, newProfile, stat } from "@/lib/skillpath";
 import { Welcome } from "@/components/app/Welcome";
 import { cn } from "@/lib/utils";
 
@@ -50,6 +54,7 @@ const NAV = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard },
   { to: "/explore", label: "Explore Skills", icon: Search },
   { to: "/roadmaps", label: "Roadmaps", icon: Map },
+  { to: "/review", label: "Notes & Flashcards", icon: NotebookPen },
   { to: "/discover", label: "Discover Me", icon: Sparkles },
   { to: "/missions", label: "Daily Missions", icon: Target },
   { to: "/projects", label: "Projects", icon: FolderKanban },
@@ -129,10 +134,11 @@ function NavList({ onNav }: { onNav?: () => void }) {
   );
 }
 
-function SideCard() {
+function SideCard({ onNav }: { onNav?: () => void }) {
   return (
     <Link
       to="/discover"
+      onClick={onNav}
       className="mt-6 block rounded-2xl bg-gradient-hero p-4 text-center ring-1 ring-primary/40 lift"
     >
       <Rocket className="mx-auto size-7 text-gold" />
@@ -145,6 +151,48 @@ function SideCard() {
         Find skills that fit you
       </div>
     </Link>
+  );
+}
+
+/** Sidebar contents: the logo stays fixed at the top, the navigation scrolls, the account stays at the bottom. */
+function SidebarBody({ onNav }: { onNav?: () => void }) {
+  const S = useSP();
+  const account = useAccount();
+  const name = S.p?.name || account?.name || "Learner";
+  const s = stat(S);
+
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="shrink-0 border-b border-sidebar-border px-5 py-4" data-testid="sidebar-logo">
+        <Logo />
+      </div>
+
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4" data-testid="sidebar-scroll">
+        <NavList {...(onNav ? { onNav } : {})} />
+        <SideCard {...(onNav ? { onNav } : {})} />
+      </div>
+
+      <div className="shrink-0 border-t border-sidebar-border p-3">
+        <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2.5">
+          <div className="grid size-9 place-items-center rounded-full bg-gradient-primary text-sm font-bold text-primary-foreground">
+            {name.charAt(0).toUpperCase()}
+          </div>
+          <div className="min-w-0">
+            <div className="truncate text-sm font-semibold">{name}</div>
+            <div className="truncate text-[11px] text-muted-foreground">Level {level(s.xp)} · {s.xp} XP</div>
+          </div>
+          <button
+            type="button"
+            onClick={() => { onNav?.(); logout(); }}
+            aria-label="Log out"
+            title="Log out"
+            className="grid size-9 place-items-center rounded-xl text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+          >
+            <LogOut className="size-4" />
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -217,6 +265,9 @@ function Notifications() {
 
 export function AppShell({ children }: { children: ReactNode }) {
   const S = useSP();
+  const uid = useUid();
+  const account = useAccount();
+  const path = useRouterState({ select: (s) => s.location.pathname });
 
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
@@ -224,11 +275,23 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const navigate = useNavigate();
 
-  const name = S.p?.name || "Learner";
+  const name = S.p?.name || account?.name || "Learner";
+  const s = stat(S);
 
   useEffect(() => {
     setReady(true);
   }, []);
+
+  // The mobile menu closes whenever the page changes.
+  useEffect(() => {
+    setOpen(false);
+  }, [path]);
+
+  // A signed-in account always has a profile, even after an import that had none.
+  const missingProfile = !!uid && needsWelcome(S);
+  useEffect(() => {
+    if (missingProfile) update((st) => { st.p = newProfile(account?.name || "Learner"); }, false);
+  }, [missingProfile, account?.name]);
 
   // THEME MANAGEMENT
   useEffect(() => {
@@ -272,35 +335,26 @@ export function AppShell({ children }: { children: ReactNode }) {
     );
   }
 
-  // WELCOME SCREEN
-  if (needsWelcome(S)) {
+  // WELCOME, LOGIN AND REGISTRATION
+  if (!uid) {
     return <Welcome />;
   }
 
   return (
     <div className="min-h-screen">
       {/* DESKTOP SIDEBAR */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col overflow-y-auto border-r border-sidebar-border bg-sidebar p-5 backdrop-blur-xl lg:flex">
-        <div className="mb-7">
-          <Logo />
-        </div>
-
-        <NavList />
-        <SideCard />
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-sidebar-border bg-sidebar backdrop-blur-xl lg:block">
+        <SidebarBody />
       </aside>
 
       {/* MOBILE SIDEBAR */}
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent
           side="left"
-          className="w-72 overflow-y-auto border-sidebar-border bg-sidebar p-5 backdrop-blur-xl"
+          className="w-[min(18rem,85vw)] gap-0 border-sidebar-border bg-sidebar p-0 backdrop-blur-xl"
         >
-          <SheetTitle className="mb-6">
-            <Logo />
-          </SheetTitle>
-
-          <NavList onNav={() => setOpen(false)} />
-          <SideCard />
+          <SheetTitle className="sr-only">SkillPath menu</SheetTitle>
+          <SidebarBody onNav={() => setOpen(false)} />
         </SheetContent>
       </Sheet>
 
@@ -339,6 +393,14 @@ export function AppShell({ children }: { children: ReactNode }) {
 
           {/* HEADER ACTIONS */}
           <div className="ml-auto flex items-center gap-2">
+            <Link
+              to="/achievements"
+              className="hidden items-center gap-3 rounded-xl border border-border bg-secondary/50 px-3 py-2 text-xs font-bold sm:flex"
+              aria-label={`${s.st} day streak, ${s.xp} XP`}
+            >
+              <span className="inline-flex items-center gap-1"><Flame className="size-4 text-gold" />{s.st}</span>
+              <span className="inline-flex items-center gap-1"><Star className="size-4 fill-gold text-gold" />{s.xp}</span>
+            </Link>
             <Notifications />
 
             <DropdownMenu>
@@ -350,8 +412,9 @@ export function AppShell({ children }: { children: ReactNode }) {
               </DropdownMenuTrigger>
 
               <DropdownMenuContent align="end" className="glass w-52">
-                <div className="px-2 py-1.5 text-sm font-semibold">
-                  {name}
+                <div className="px-2 py-1.5">
+                  <div className="truncate text-sm font-semibold">{name}</div>
+                  {account && <div className="truncate text-[11px] text-muted-foreground">{account.email}</div>}
                 </div>
 
                 <DropdownMenuSeparator />
@@ -380,11 +443,11 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <DropdownMenuSeparator />
 
                 <DropdownMenuItem
-                  onSelect={() => switchLearner()}
+                  onSelect={() => logout()}
                   className="cursor-pointer"
                 >
-                  <Users className="mr-2 size-4" />
-                  Switch learner
+                  <LogOut className="mr-2 size-4" />
+                  Log out
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
